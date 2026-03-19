@@ -1,0 +1,72 @@
+Sub CropSelectedImage_ExactSize_NoStretch()
+
+    On Error GoTo ErrHandler
+    
+    'Change these variables to change image size
+    Const TARGET_W As Double = 1051.2
+    Const TARGET_H As Double = 731.5
+    Const TARGET_AR As Double = TARGET_W / TARGET_H
+    
+    Const IN_TO_PT As Double = 72
+
+    'Change these variable to change image position
+    Const POS_LEFT As Double = 5.42 * IN_TO_PT
+    Const POS_TOP As Double = 1.13 * IN_TO_PT
+
+    Dim shp As Shape
+    Dim cr As Crop
+    Dim picW As Double, picH As Double, picAR As Double
+
+    ' Validate selection
+    If ActiveWindow Is Nothing Then Exit Sub
+    If ActiveWindow.Selection.Type <> ppSelectionShapes Then Exit Sub
+    If ActiveWindow.Selection.ShapeRange.Count <> 1 Then Exit Sub
+
+    Set shp = ActiveWindow.Selection.ShapeRange(1)
+
+    If shp.Type <> msoPicture And shp.Type <> msoLinkedPicture Then Exit Sub
+
+    Set cr = shp.PictureFormat.Crop
+
+    ' Reset crop to full image
+    cr.PictureOffsetX = 0
+    cr.PictureOffsetY = 0
+    cr.ShapeWidth = cr.PictureWidth
+    cr.ShapeHeight = cr.PictureHeight
+
+    picW = cr.PictureWidth
+    picH = cr.PictureHeight
+    picAR = picW / picH
+
+    ' Crop to target aspect ratio from center
+    If picAR > TARGET_AR Then
+        cr.ShapeWidth = picH * TARGET_AR
+        cr.ShapeHeight = picH
+        cr.PictureOffsetX = -(picW - cr.ShapeWidth) / 2
+        cr.PictureOffsetY = 0
+    ElseIf picAR < TARGET_AR Then
+        cr.ShapeWidth = picW
+        cr.ShapeHeight = picW / TARGET_AR
+        cr.PictureOffsetX = 0
+        cr.PictureOffsetY = -(picH - cr.ShapeHeight) / 2
+    Else
+        cr.ShapeWidth = picW
+        cr.ShapeHeight = picH
+        cr.PictureOffsetX = 0
+        cr.PictureOffsetY = 0
+    End If
+
+    ' Resize without stretching
+    shp.LockAspectRatio = msoTrue
+    shp.Width = TARGET_W
+
+    ' Position on slide
+    shp.Left = POS_LEFT
+    shp.Top = POS_TOP
+
+    Exit Sub
+
+ErrHandler:
+    MsgBox "Error " & Err.Number & ": " & Err.Description, vbCritical, "Crop Macro"
+
+End Sub
